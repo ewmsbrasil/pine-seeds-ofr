@@ -4,30 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OFR Financial Stress Index</title>
-  <script>
-    const s = document.createElement('script');
-    s.src = "https://unpkg.com" + "lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js";
-    s.onload = () => initApp();
-    document.head.appendChild(s);
-  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 14px 20px; background: #1e293b; border-bottom: 1px solid #334155; gap: 12px; }
     h1 { font-size: 1.1rem; font-weight: 600; }
     .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     select, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
     button.active { background: #2563eb; border-color: #2563eb; }
-    #stats { font-size: 0.9rem; color: #94a3b8; margin-top: 2px; }
+    #stats { font-size: 0.9rem; color: #94a3b8; margin-top: 3px; }
     #stats span { font-weight: 700; }
-    #chart { flex: 1; width: 100%; }
+    #wrap { flex: 1; position: relative; width: 100%; padding: 10px; }
+    canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    #tooltip { position: absolute; top: 18px; left: 24px; background: rgba(15,23,42,0.9); border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; pointer-events: none; display: none; }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>OFR Financial Stress Index (Oficial)</h1>
-      <div id="stats">Carregando dados do GitHub...</div>
+      <div id="stats">Carregando dados...</div>
     </div>
     <div class="controls">
       <select id="serie">
@@ -46,64 +42,115 @@
       <button class="active" onclick="setRange(0, this)">Tudo</button>
     </div>
   </header>
-  <div id="chart"></div>
+  <div id="wrap">
+    <div id="tooltip"></div>
+    <canvas id="canvas"></canvas>
+  </div>
 
   <script>
-    let chart, baselineSeries, fullData = [];
-
-    function initApp() {
-      chart = LightweightCharts.createChart(document.getElementById('chart'), {
-        layout: { background: { color: '#0f172a' }, textColor: '#cbd5e1' },
-        grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
-        rightPriceScale: { borderColor: '#334155' },
-        timeScale: { borderColor: '#334155' }
-      });
-
-      baselineSeries = chart.addBaselineSeries({
-        baseValue: { type: 'price', price: 0 },
-        topLineColor: '#ef4444',
-        topFillColor1: 'rgba(239, 68, 68, 0.35)',
-        topFillColor2: 'rgba(239, 68, 68, 0.05)',
-        bottomLineColor: '#10b981',
-        bottomFillColor1: 'rgba(16, 185, 129, 0.05)',
-        bottomFillColor2: 'rgba(16, 185, 129, 0.35)',
-        lineWidth: 2
-      });
-
-      document.getElementById('serie').addEventListener('change', e => loadSerie(e.target.value));
-      window.addEventListener('resize', () => chart.resize(window.innerWidth, window.innerHeight - 65));
-      loadSerie('OFR_FSI');
-    }
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('tooltip');
+    let fullData = [], viewData = [], hoverIdx = -1;
 
     async function loadSerie(nome) {
-      const base = "https://githubusercontent.com" + "ewmsbrasil/pine-seeds-ofr/main/data/";
-      const res = await fetch(base + nome + ".csv");
+      const res = await fetch(`data/${nome}.csv?t=${Date.now()}`);
       const text = await res.text();
       fullData = text.trim().split('\n').map(line => {
         const [d, , , , close] = line.split(',');
-        const time = `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
-        return { time, value: parseFloat(close) };
+        return { date: `${d.slice(6,8)}/${d.slice(4,6)}/${d.slice(0,4)}`, value: parseFloat(close) };
       });
-      baselineSeries.setData(fullData);
-      chart.timeScale().fitContent();
-
+      viewData = fullData;
+      document.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === 2));
       const last = fullData[fullData.length - 1];
       const cor = last.value >= 0 ? '#ef4444' : '#10b981';
-      document.getElementById('stats').innerHTML = `Último (${last.time}): <span style="color:${cor}">${last.value.toFixed(3)}</span>`;
+      document.getElementById('stats').innerHTML = `Último (${last.date}): <span style="color:${cor}">${last.value.toFixed(3)}</span>`;
+      draw();
     }
 
     function setRange(days, btn) {
       document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if (!days || days >= fullData.length) {
-        chart.timeScale().fitContent();
-      } else {
-        chart.timeScale().setVisibleRange({
-          from: fullData[fullData.length - days].time,
-          to: fullData[fullData.length - 1].time
-        });
+      viewData = (!days || days >= fullData.length) ? fullData : fullData.slice(-days);
+      draw();
+    }
+
+    function draw() {
+      if (!viewData.length) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height, pad = 45;
+      ctx.clearRect(0, 0, W, H);
+
+      const vals = viewData.map(d => d.value);
+      const maxV = Math.max(2, ...vals) * 1.05;
+      const minV = Math.min(-2, ...vals) * 1.05;
+      const toX = i => pad + (i / (viewData.length - 1)) * (W - pad * 1.5);
+      const toY = v => pad + ((maxV - v) / (maxV - minV)) * (H - pad * 2);
+      const yZero = toY(0);
+
+      // Grade e Linha Zero
+      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      for (let v = Math.ceil(minV); v <= Math.floor(maxV); v += 2) {
+        const y = toY(v);
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 10, y); ctx.stroke();
+        ctx.fillText(v.toFixed(1), 6, y + 4);
+      }
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(pad, yZero); ctx.lineTo(W - 10, yZero); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Linha do Índice
+      for (let i = 1; i < viewData.length; i++) {
+        const x1 = toX(i - 1), y1 = toY(viewData[i - 1].value);
+        const x2 = toX(i), y2 = toY(viewData[i].value);
+        ctx.strokeStyle = viewData[i].value >= 0 ? '#ef4444' : '#10b981';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+
+      // Datas no eixo X
+      ctx.fillStyle = '#64748b';
+      for (let k = 0; k <= 5; k++) {
+        const idx = Math.floor((k / 5) * (viewData.length - 1));
+        ctx.fillText(viewData[idx].date, toX(idx) - 25, H - 10);
+      }
+
+      // Crosshair no mouse
+      if (hoverIdx >= 0 && hoverIdx < viewData.length) {
+        const hx = toX(hoverIdx), hy = toY(viewData[hoverIdx].value);
+        ctx.strokeStyle = '#475569';
+        ctx.beginPath(); ctx.moveTo(hx, pad); ctx.lineTo(hx, H - pad); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
       }
     }
+
+    canvas.addEventListener('mousemove', e => {
+      if (!viewData.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const ratio = Math.max(0, Math.min(1, (x - 45) / (rect.width - 45 * 1.5)));
+      hoverIdx = Math.round(ratio * (viewData.length - 1));
+      const item = viewData[hoverIdx];
+      const cor = item.value >= 0 ? '#ef4444' : '#10b981';
+      tooltip.style.display = 'block';
+      tooltip.innerHTML = `<b>${item.date}</b> &nbsp;|&nbsp; Valor: <span style="color:${cor};font-weight:bold">${item.value.toFixed(4)}</span>`;
+      draw();
+    });
+
+    canvas.addEventListener('mouseleave', () => { hoverIdx = -1; tooltip.style.display = 'none'; draw(); });
+    document.getElementById('serie').addEventListener('change', e => loadSerie(e.target.value));
+    window.addEventListener('resize', draw);
+    loadSerie('OFR_FSI');
   </script>
 </body>
 </html>
