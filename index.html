@@ -3,31 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OFR Financial Stress Index</title>
+  <title>Monitor de Estresse Financeiro & S&P 500</title>
   <style>
+    :root { --bg: #0b1120; --panel: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #3b82f6; --red: #ef4444; --green: #10b981; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 14px 20px; background: #1e293b; border-bottom: 1px solid #334155; gap: 12px; }
-    h1 { font-size: 1.1rem; font-weight: 600; }
-    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    select, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
-    button.active { background: #2563eb; border-color: #2563eb; }
-    #stats { font-size: 0.9rem; color: #94a3b8; margin-top: 3px; }
-    #stats span { font-weight: 700; }
-    #wrap { flex: 1; position: relative; width: 100%; padding: 10px; }
-    canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
-    #tooltip { position: absolute; top: 18px; left: 24px; background: rgba(15,23,42,0.9); border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; pointer-events: none; display: none; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
+    header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 20; }
+    .title-group h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .stats-bar { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); margin-top: 4px; flex-wrap: wrap; }
+    .stats-bar strong { color: var(--text); }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    select, button { background: #1f2937; color: var(--text); border: 1px solid #374151; padding: 7px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; }
+    select:hover, button:hover { border-color: #6b7280; background: #263142; }
+    button.active { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .btn-group { display: flex; gap: 4px; background: #0f172a; padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .btn-group button { border: none; padding: 5px 10px; background: transparent; }
+    .btn-group button:hover { background: #1f2937; }
+    main { flex: 1; max-width: 1440px; width: 100%; margin: 0 auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+    .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); }
+    .chart-header strong { color: var(--text); font-size: 0.95rem; }
+    .canvas-box { position: relative; width: 100%; }
+    #box-sp { height: 260px; }
+    #box-fsi { height: 340px; }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    #tooltip { position: fixed; background: rgba(17, 24, 39, 0.95); border: 1px solid #374151; padding: 8px 12px; border-radius: 6px; font-size: 0.82rem; pointer-events: none; display: none; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.4); line-height: 1.5; }
+    footer { background: var(--panel); border-top: 1px solid var(--border); padding: 18px 24px; margin-top: 20px; font-size: 0.82rem; color: var(--muted); }
+    .footer-inner { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>OFR Financial Stress Index (Oficial)</h1>
-      <div id="stats">Carregando dados...</div>
+    <div class="title-group">
+      <h1 id="titulo-indicador">Monitor de Estresse Financeiro Global (OFR FSI) & S&P 500</h1>
+      <div class="stats-bar" id="stats">Carregando séries históricas...</div>
     </div>
-    <div class="controls">
+    <div class="toolbar">
       <select id="serie">
-        <option value="OFR_FSI">OFR FSI (Geral)</option>
+        <option value="OFR_FSI">Índice Geral (OFR FSI)</option>
         <option value="OFR_CREDIT">Pilar: Crédito</option>
         <option value="OFR_EQUITY">Pilar: Equity Valuation</option>
         <option value="OFR_SAFE">Pilar: Safe Assets</option>
@@ -37,120 +51,200 @@
         <option value="OFR_ADVANCED">Região: Economias Avançadas</option>
         <option value="OFR_EM">Região: Mercados Emergentes</option>
       </select>
-      <button onclick="setRange(252, this)">1A</button>
-      <button onclick="setRange(1260, this)">5A</button>
-      <button class="active" onclick="setRange(0, this)">Tudo</button>
+      <div class="btn-group">
+        <button onclick="setRange(252, this)">1A</button>
+        <button onclick="setRange(756, this)">3A</button>
+        <button onclick="setRange(1260, this)">5A</button>
+        <button class="active" onclick="setRange(0, this)">Tudo</button>
+      </div>
+      <div class="btn-group">
+        <button onclick="panChart(-0.15)">◀</button>
+        <button onclick="zoomChart(0.75)">Zoom +</button>
+        <button onclick="zoomChart(1.33)">Zoom −</button>
+        <button onclick="panChart(0.15)">▶</button>
+      </div>
     </div>
   </header>
-  <div id="wrap">
-    <div id="tooltip"></div>
-    <canvas id="canvas"></canvas>
-  </div>
 
+  <main>
+    <div class="chart-card">
+      <div class="chart-header">
+        <strong>S&P 500 Index (Pontos)</strong>
+        <span>Escala sincronizada</span>
+      </div>
+      <div class="canvas-box" id="box-sp"><canvas id="canvas-sp"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <strong id="fsi-label">OFR Financial Stress Index (Desvios-Padrão)</strong>
+        <span>Acima de 0 = Estresse Elevado | Abaixo de 0 = Condições Calmas</span>
+      </div>
+      <div class="canvas-box" id="box-fsi"><canvas id="canvas-fsi"></canvas></div>
+    </div>
+  </main>
+
+  <div id="tooltip"></div>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>Fonte dos Dados:</strong> Office of Financial Research (U.S. Department of the Treasury) & Stooq Market Data. Atualização automática diária.</div>
+      <div>Use a <strong>rodinha do mouse</strong> sobre os gráficos para dar zoom ou <strong>clique e arraste</strong> para navegar.</div>
+    </div>
+  </footer>
   <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const tooltip = document.getElementById('tooltip');
-    let fullData = [], viewData = [], hoverIdx = -1;
+    const cSP = document.getElementById('canvas-sp'), cFSI = document.getElementById('canvas-fsi'), tooltip = document.getElementById('tooltip');
+    let alignedData = [], startIdx = 0, endIdx = 0, hoverIdx = -1, isDragging = false, dragStartX = 0, dragStartIdx = 0, dragEndIdx = 0;
 
-    async function loadSerie(nome) {
-      const res = await fetch(`data/${nome}.csv?t=${Date.now()}`);
-      const text = await res.text();
-      fullData = text.trim().split('\n').map(line => {
-        const [d, , , , close] = line.split(',');
-        return { date: `${d.slice(6,8)}/${d.slice(4,6)}/${d.slice(0,4)}`, value: parseFloat(close) };
+    async function loadAll(serieName) {
+      const t = Date.now();
+      const [resFsi, resSp] = await Promise.all([fetch(`data/${serieName}.csv?t=${t}`), fetch(`data/SP500.csv?t=${t}`).catch(() => null)]);
+      const fsiText = await resFsi.text(), spMap = new Map();
+      if (resSp && resSp.ok) {
+        (await resSp.text()).trim().split('\n').forEach(line => {
+          const parts = line.split(',');
+          if (parts[0] && parts[4]) spMap.set(parts[0].slice(0, 8), parseFloat(parts[4]));
+        });
+      }
+      let lastSp = null;
+      alignedData = fsiText.trim().split('\n').map(line => {
+        const parts = line.split(','), key = parts[0].slice(0, 8);
+        if (spMap.has(key)) lastSp = spMap.get(key);
+        return { date: `${key.slice(6,8)}/${key.slice(4,6)}/${key.slice(0,4)}`, fsi: parseFloat(parts[4]), sp: lastSp };
       });
-      viewData = fullData;
-      document.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === 2));
-      const last = fullData[fullData.length - 1];
-      const cor = last.value >= 0 ? '#ef4444' : '#10b981';
-      document.getElementById('stats').innerHTML = `Último (${last.date}): <span style="color:${cor}">${last.value.toFixed(3)}</span>`;
-      draw();
+      startIdx = 0; endIdx = alignedData.length - 1;
+      document.querySelectorAll('.toolbar .btn-group:first-of-type button').forEach((b, i) => b.classList.toggle('active', i === 3));
+      updateStats(); drawAll();
+    }
+
+    function updateStats() {
+      if (!alignedData.length) return;
+      const last = alignedData[alignedData.length - 1], cor = last.fsi >= 0 ? 'var(--red)' : 'var(--green)';
+      const spTxt = last.sp ? ` &nbsp;|&nbsp; S&P 500: <strong>${last.sp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>` : '';
+      document.getElementById('stats').innerHTML = `<span>Último (${last.date}): <strong style="color:${cor}">${last.fsi.toFixed(3)}</strong>${spTxt}</span><span>Exibindo: <strong>${alignedData[startIdx].date}</strong> a <strong>${alignedData[endIdx].date}</strong></span>`;
     }
 
     function setRange(days, btn) {
-      document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      viewData = (!days || days >= fullData.length) ? fullData : fullData.slice(-days);
-      draw();
+      document.querySelectorAll('.toolbar .btn-group:first-of-type button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      endIdx = alignedData.length - 1;
+      startIdx = (!days || days >= alignedData.length) ? 0 : Math.max(0, endIdx - days);
+      updateStats(); drawAll();
     }
 
-    function draw() {
-      if (!viewData.length) return;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
+    function zoomChart(factor) {
+      const span = endIdx - startIdx, newSpan = Math.max(30, Math.min(alignedData.length - 1, Math.round(span * factor)));
+      const center = (hoverIdx >= startIdx && hoverIdx <= endIdx) ? hoverIdx : Math.round((startIdx + endIdx) / 2);
+      startIdx = Math.max(0, Math.round(center - newSpan / 2));
+      endIdx = Math.min(alignedData.length - 1, startIdx + newSpan);
+      if (endIdx - startIdx < newSpan) startIdx = Math.max(0, endIdx - newSpan);
+      updateStats(); drawAll();
+    }
 
-      const W = rect.width, H = rect.height, pad = 45;
+    function panChart(pct) {
+      const span = endIdx - startIdx, shift = Math.round(span * pct);
+      if (startIdx + shift < 0) { startIdx = 0; endIdx = span; }
+      else if (endIdx + shift >= alignedData.length) { endIdx = alignedData.length - 1; startIdx = Math.max(0, endIdx - span); }
+      else { startIdx += shift; endIdx += shift; }
+      updateStats(); drawAll();
+    }
+
+    function calcX(i, len, padL, plotW) { return padL + (i / (len - 1)) * plotW; }
+    function calcY(v, minV, maxV, padT, plotH) { return padT + ((maxV - v) / (maxV - minV)) * plotH; }
+
+    function drawSingle(canvas, mode) {
+      const view = alignedData.slice(startIdx, endIdx + 1);
+      if (view.length < 2) return;
+      const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height, padL = 54, padR = 16, padT = 16, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.clearRect(0, 0, W, H);
 
-      const vals = viewData.map(d => d.value);
-      const maxV = Math.max(2, ...vals) * 1.05;
-      const minV = Math.min(-2, ...vals) * 1.05;
-      const toX = i => pad + (i / (viewData.length - 1)) * (W - pad * 1.5);
-      const toY = v => pad + ((maxV - v) / (maxV - minV)) * (H - pad * 2);
-      const yZero = toY(0);
+      const vals = view.map(d => mode === 'sp' ? d.sp : d.fsi).filter(v => v !== null && !isNaN(v));
+      if (!vals.length) { ctx.fillStyle = '#9ca3af'; ctx.font = '13px sans-serif'; ctx.fillText('Aguardando execução do workflow para gerar dados do S&P 500...', padL, H / 2); return; }
 
-      // Grade e Linha Zero
-      ctx.strokeStyle = '#1e293b';
-      ctx.fillStyle = '#64748b';
-      ctx.font = '11px sans-serif';
-      for (let v = Math.ceil(minV); v <= Math.floor(maxV); v += 2) {
-        const y = toY(v);
-        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 10, y); ctx.stroke();
-        ctx.fillText(v.toFixed(1), 6, y + 4);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (mode === 'fsi') { minV = Math.min(-1.5, minV) * 1.08; maxV = Math.max(1.5, maxV) * 1.08; }
+      else { const m = (maxV - minV) * 0.06; minV -= m; maxV += m; }
+
+      ctx.strokeStyle = '#1f2937'; ctx.fillStyle = '#9ca3af'; ctx.font = '11px sans-serif';
+      for (let s = 0; s <= 5; s++) {
+        const val = minV + (s / 5) * (maxV - minV);
+        const y = calcY(val, minV, maxV, padT, plotH);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(mode === 'sp' ? Math.round(val).toLocaleString('pt-BR') : val.toFixed(1), 6, y + 4);
       }
 
-      ctx.strokeStyle = '#94a3b8';
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.moveTo(pad, yZero); ctx.lineTo(W - 10, yZero); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Linha do Índice
-      for (let i = 1; i < viewData.length; i++) {
-        const x1 = toX(i - 1), y1 = toY(viewData[i - 1].value);
-        const x2 = toX(i), y2 = toY(viewData[i].value);
-        ctx.strokeStyle = viewData[i].value >= 0 ? '#ef4444' : '#10b981';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (mode === 'fsi') {
+        const y0 = calcY(0, minV, maxV, padT, plotH);
+        ctx.strokeStyle = '#6b7280'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // Datas no eixo X
-      ctx.fillStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      if (mode === 'sp') {
+        ctx.strokeStyle = '#3b82f6'; ctx.beginPath(); let ok = false;
+        view.forEach((d, i) => {
+          if (d.sp === null) return;
+          const x = calcX(i, view.length, padL, plotW), y = calcY(d.sp, minV, maxV, padT, plotH);
+          if (!ok) { ctx.moveTo(x, y); ok = true; } else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      } else {
+        for (let i = 1; i < view.length; i++) {
+          ctx.strokeStyle = view[i].fsi >= 0 ? '#ef4444' : '#10b981';
+          ctx.beginPath();
+          ctx.moveTo(calcX(i - 1, view.length, padL, plotW), calcY(view[i - 1].fsi, minV, maxV, padT, plotH));
+          ctx.lineTo(calcX(i, view.length, padL, plotW), calcY(view[i].fsi, minV, maxV, padT, plotH));
+          ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = '#9ca3af';
       for (let k = 0; k <= 5; k++) {
-        const idx = Math.floor((k / 5) * (viewData.length - 1));
-        ctx.fillText(viewData[idx].date, toX(idx) - 25, H - 10);
+        const idx = Math.floor((k / 5) * (view.length - 1));
+        ctx.fillText(view[idx].date, calcX(idx, view.length, padL, plotW) - 28, H - 6);
       }
 
-      // Crosshair no mouse
-      if (hoverIdx >= 0 && hoverIdx < viewData.length) {
-        const hx = toX(hoverIdx), hy = toY(viewData[hoverIdx].value);
-        ctx.strokeStyle = '#475569';
-        ctx.beginPath(); ctx.moveTo(hx, pad); ctx.lineTo(hx, H - pad); ctx.stroke();
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+      if (hoverIdx >= startIdx && hoverIdx <= endIdx) {
+        const localI = hoverIdx - startIdx;
+        const hx = calcX(localI, view.length, padL, plotW);
+        const val = mode === 'sp' ? view[localI].sp : view[localI].fsi;
+        ctx.strokeStyle = '#4b5563'; ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, H - padB); ctx.stroke();
+        if (val !== null) {
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(hx, calcY(val, minV, maxV, padT, plotH), 4, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
-    canvas.addEventListener('mousemove', e => {
-      if (!viewData.length) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const ratio = Math.max(0, Math.min(1, (x - 45) / (rect.width - 45 * 1.5)));
-      hoverIdx = Math.round(ratio * (viewData.length - 1));
-      const item = viewData[hoverIdx];
-      const cor = item.value >= 0 ? '#ef4444' : '#10b981';
-      tooltip.style.display = 'block';
-      tooltip.innerHTML = `<b>${item.date}</b> &nbsp;|&nbsp; Valor: <span style="color:${cor};font-weight:bold">${item.value.toFixed(4)}</span>`;
-      draw();
+    function drawAll() { drawSingle(cSP, 'sp'); drawSingle(cFSI, 'fsi'); }
+
+    [cSP, cFSI].forEach(c => {
+      c.addEventListener('mousedown', e => { isDragging = true; dragStartX = e.clientX; dragStartIdx = startIdx; dragEndIdx = endIdx; });
+      c.addEventListener('wheel', e => { e.preventDefault(); zoomChart(e.deltaY < 0 ? 0.82 : 1.22); }, { passive: false });
+      c.addEventListener('mousemove', e => {
+        const rect = c.getBoundingClientRect(), padL = 54, padR = 16, plotW = rect.width - padL - padR;
+        if (isDragging) {
+          const span = dragEndIdx - dragStartIdx, shift = Math.round(-((e.clientX - dragStartX) / plotW) * span);
+          startIdx = Math.max(0, Math.min(alignedData.length - 1 - span, dragStartIdx + shift)); endIdx = startIdx + span;
+          updateStats(); drawAll(); return;
+        }
+        hoverIdx = startIdx + Math.round(Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / plotW)) * (endIdx - startIdx));
+        const item = alignedData[hoverIdx]; if (!item) return;
+        const cor = item.fsi >= 0 ? '#ef4444' : '#10b981';
+        const spStr = item.sp ? `<br>S&P 500: <strong>${item.sp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>` : '';
+        tooltip.style.display = 'block'; tooltip.style.left = Math.min(window.innerWidth - 210, e.clientX + 14) + 'px'; tooltip.style.top = (e.clientY - 10) + 'px';
+        tooltip.innerHTML = `<strong>${item.date}</strong><br>OFR FSI: <strong style="color:${cor}">${item.fsi.toFixed(4)}</strong>${spStr}`;
+        drawAll();
+      });
+      c.addEventListener('mouseleave', () => { isDragging = false; hoverIdx = -1; tooltip.style.display = 'none'; drawAll(); });
     });
 
-    canvas.addEventListener('mouseleave', () => { hoverIdx = -1; tooltip.style.display = 'none'; draw(); });
-    document.getElementById('serie').addEventListener('change', e => loadSerie(e.target.value));
-    window.addEventListener('resize', draw);
-    loadSerie('OFR_FSI');
+    window.addEventListener('mouseup', () => isDragging = false);
+    document.getElementById('serie').addEventListener('change', e => { document.getElementById('fsi-label').textContent = e.target.options[e.target.selectedIndex].text; loadAll(e.target.value); });
+    window.addEventListener('resize', drawAll);
+    loadAll('OFR_FSI');
   </script>
 </body>
 </html>
