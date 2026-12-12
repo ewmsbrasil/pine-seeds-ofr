@@ -1,0 +1,8 @@
+{
+  "symbol": ["OFR_FSI", "OFR_CREDIT", "OFR_EQUITY", "OFR_SAFE", "OFR_FUNDING", "OFR_VOLATILITY", "OFR_US", "OFR_ADVANCED", "OFR_EM"],
+  "description": ["OFR FSI Geral", "OFR Credit", "OFR Equity", "OFR Safe Assets", "OFR Funding", "OFR Volatility", "OFR US", "OFR Advanced", "OFR EM"],
+  "pricescale": 10000,
+  "minmov": 1,
+  "timezone": "America/New_York",
+  "session": "0930-1600"
+}
