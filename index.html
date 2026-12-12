@@ -8,29 +8,47 @@
     :root { --bg: #0b1120; --panel: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #3b82f6; --red: #ef4444; --green: #10b981; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
-    header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 20; }
-    .title-group h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
-    .stats-bar { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); margin-top: 4px; flex-wrap: wrap; }
+    
+    header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 20; }
+    .title-group h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .stats-bar { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); margin-top: 2px; flex-wrap: wrap; }
     .stats-bar strong { color: var(--text); }
-    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    select, button { background: #1f2937; color: var(--text); border: 1px solid #374151; padding: 7px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; }
+    
+    .toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    select, button { background: #1f2937; color: var(--text); border: 1px solid #374151; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; transition: all 0.15s; }
     select:hover, button:hover { border-color: #6b7280; background: #263142; }
     button.active { background: var(--accent); border-color: var(--accent); font-weight: 600; }
-    .btn-group { display: flex; gap: 4px; background: #0f172a; padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
-    .btn-group button { border: none; padding: 5px 10px; background: transparent; }
+    .btn-group { display: flex; gap: 2px; background: #0f172a; padding: 2px; border-radius: 7px; border: 1px solid var(--border); }
+    .btn-group button { border: none; padding: 4px 8px; background: transparent; }
     .btn-group button:hover { background: #1f2937; }
-    main { flex: 1; max-width: 1440px; width: 100%; margin: 0 auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
-    .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; }
-    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); }
-    .chart-header strong { color: var(--text); font-size: 0.95rem; }
-    .canvas-box { position: relative; width: 100%; }
-    #box-sp { height: 260px; }
-    #box-fsi { height: 340px; }
-    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    
+    main { width: 100%; max-width: 1600px; margin: 0 auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 64px); min-height: 520px; }
+    .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; min-height: 0; }
+    #card-sp { flex: 42; }
+    #card-fsi { flex: 58; }
+    
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.8rem; color: var(--muted); flex-shrink: 0; gap: 8px; }
+    .chart-header strong { color: var(--text); font-size: 0.85rem; }
+    .canvas-box { position: relative; width: 100%; flex: 1; min-height: 0; }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
     canvas:active { cursor: grabbing; }
-    #tooltip { position: fixed; background: rgba(17, 24, 39, 0.95); border: 1px solid #374151; padding: 8px 12px; border-radius: 6px; font-size: 0.82rem; pointer-events: none; display: none; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.4); line-height: 1.5; }
-    footer { background: var(--panel); border-top: 1px solid var(--border); padding: 18px 24px; margin-top: 20px; font-size: 0.82rem; color: var(--muted); }
-    .footer-inner { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    
+    #tooltip { position: fixed; background: rgba(17, 24, 39, 0.95); border: 1px solid #374151; padding: 7px 11px; border-radius: 6px; font-size: 0.8rem; pointer-events: none; display: none; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.4); line-height: 1.45; }
+    
+    footer { background: var(--panel); border-top: 1px solid var(--border); padding: 12px 20px; font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
+    .footer-inner { max-width: 1600px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+
+    /* Ajustes responsivos para Celulares e Tablets */
+    @media (max-width: 768px) {
+      header { position: relative; padding: 12px 14px; }
+      .title-group h1 { font-size: 0.98rem; }
+      .toolbar { width: 100%; justify-content: space-between; }
+      select { width: 100%; }
+      main { height: auto; min-height: unset; padding: 10px 12px; gap: 12px; }
+      #card-sp { flex: none; height: 230px; }
+      #card-fsi { flex: none; height: 290px; }
+      .chart-header span { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -67,19 +85,19 @@
   </header>
 
   <main>
-    <div class="chart-card">
+    <div class="chart-card" id="card-sp">
       <div class="chart-header">
         <strong>S&P 500 Index (Pontos)</strong>
         <span>Escala sincronizada</span>
       </div>
-      <div class="canvas-box" id="box-sp"><canvas id="canvas-sp"></canvas></div>
+      <div class="canvas-box"><canvas id="canvas-sp"></canvas></div>
     </div>
-    <div class="chart-card">
+    <div class="chart-card" id="card-fsi">
       <div class="chart-header">
         <strong id="fsi-label">OFR Financial Stress Index (Desvios-Padrão)</strong>
         <span>Acima de 0 = Estresse Elevado | Abaixo de 0 = Condições Calmas</span>
       </div>
-      <div class="canvas-box" id="box-fsi"><canvas id="canvas-fsi"></canvas></div>
+      <div class="canvas-box"><canvas id="canvas-fsi"></canvas></div>
     </div>
   </main>
 
@@ -87,8 +105,8 @@
 
   <footer>
     <div class="footer-inner">
-      <div><strong>Fonte dos Dados:</strong> Office of Financial Research (U.S. Department of the Treasury) & Stooq Market Data. Atualização automática diária.</div>
-      <div>Use a <strong>rodinha do mouse</strong> sobre os gráficos para dar zoom ou <strong>clique e arraste</strong> para navegar.</div>
+      <div><strong>Fonte dos Dados:</strong> Office of Financial Research (U.S. Department of the Treasury) & Yahoo Finance (^GSPC). Atualização automática diária.</div>
+      <div>Use a <strong>rodinha do mouse</strong> (ou botões de zoom) para aproximar e <strong>arraste</strong> para navegar.</div>
     </div>
   </footer>
   <script>
@@ -157,23 +175,23 @@
       const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
       const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height, padL = 54, padR = 16, padT = 16, padB = 26;
+      const W = rect.width, H = rect.height, padL = 48, padR = 12, padT = 10, padB = 20;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.clearRect(0, 0, W, H);
 
       const vals = view.map(d => mode === 'sp' ? d.sp : d.fsi).filter(v => v !== null && !isNaN(v));
-      if (!vals.length) { ctx.fillStyle = '#9ca3af'; ctx.font = '13px sans-serif'; ctx.fillText('Aguardando execução do workflow para gerar dados do S&P 500...', padL, H / 2); return; }
+      if (!vals.length) { ctx.fillStyle = '#9ca3af'; ctx.font = '13px sans-serif'; ctx.fillText('Carregando dados do S&P 500...', padL, H / 2); return; }
 
       let minV = Math.min(...vals), maxV = Math.max(...vals);
       if (mode === 'fsi') { minV = Math.min(-1.5, minV) * 1.08; maxV = Math.max(1.5, maxV) * 1.08; }
       else { const m = (maxV - minV) * 0.06; minV -= m; maxV += m; }
 
-      ctx.strokeStyle = '#1f2937'; ctx.fillStyle = '#9ca3af'; ctx.font = '11px sans-serif';
-      for (let s = 0; s <= 5; s++) {
-        const val = minV + (s / 5) * (maxV - minV);
+      ctx.strokeStyle = '#1f2937'; ctx.fillStyle = '#9ca3af'; ctx.font = '10px sans-serif';
+      for (let s = 0; s <= 4; s++) {
+        const val = minV + (s / 4) * (maxV - minV);
         const y = calcY(val, minV, maxV, padT, plotH);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-        ctx.fillText(mode === 'sp' ? Math.round(val).toLocaleString('pt-BR') : val.toFixed(1), 6, y + 4);
+        ctx.fillText(mode === 'sp' ? Math.round(val).toLocaleString('pt-BR') : val.toFixed(1), 4, y + 3);
       }
 
       if (mode === 'fsi') {
@@ -182,7 +200,7 @@
         ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W - padR, y0); ctx.stroke(); ctx.setLineDash([]);
       }
 
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       if (mode === 'sp') {
         ctx.strokeStyle = '#3b82f6'; ctx.beginPath(); let ok = false;
         view.forEach((d, i) => {
@@ -202,9 +220,10 @@
       }
 
       ctx.fillStyle = '#9ca3af';
-      for (let k = 0; k <= 5; k++) {
-        const idx = Math.floor((k / 5) * (view.length - 1));
-        ctx.fillText(view[idx].date, calcX(idx, view.length, padL, plotW) - 28, H - 6);
+      const ticks = W < 500 ? 3 : 5;
+      for (let k = 0; k <= ticks; k++) {
+        const idx = Math.floor((k / ticks) * (view.length - 1));
+        ctx.fillText(view[idx].date, calcX(idx, view.length, padL, plotW) - 24, H - 4);
       }
 
       if (hoverIdx >= startIdx && hoverIdx <= endIdx) {
@@ -220,25 +239,32 @@
 
     function drawAll() { drawSingle(cSP, 'sp'); drawSingle(cFSI, 'fsi'); }
 
+    function handleMove(c, clientX, clientY) {
+      const rect = c.getBoundingClientRect(), padL = 48, padR = 12, plotW = rect.width - padL - padR;
+      if (isDragging) {
+        const span = dragEndIdx - dragStartIdx, shift = Math.round(-((clientX - dragStartX) / plotW) * span);
+        startIdx = Math.max(0, Math.min(alignedData.length - 1 - span, dragStartIdx + shift)); endIdx = startIdx + span;
+        updateStats(); drawAll(); return;
+      }
+      hoverIdx = startIdx + Math.round(Math.max(0, Math.min(1, (clientX - rect.left - padL) / plotW)) * (endIdx - startIdx));
+      const item = alignedData[hoverIdx]; if (!item) return;
+      const cor = item.fsi >= 0 ? '#ef4444' : '#10b981';
+      const spStr = item.sp ? `<br>S&P 500: <strong>${item.sp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>` : '';
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.max(10, Math.min(window.innerWidth - 195, clientX + 12)) + 'px';
+      tooltip.style.top = Math.max(10, clientY - 55) + 'px';
+      tooltip.innerHTML = `<strong>${item.date}</strong><br>OFR FSI: <strong style="color:${cor}">${item.fsi.toFixed(4)}</strong>${spStr}`;
+      drawAll();
+    }
+
     [cSP, cFSI].forEach(c => {
       c.addEventListener('mousedown', e => { isDragging = true; dragStartX = e.clientX; dragStartIdx = startIdx; dragEndIdx = endIdx; });
       c.addEventListener('wheel', e => { e.preventDefault(); zoomChart(e.deltaY < 0 ? 0.82 : 1.22); }, { passive: false });
-      c.addEventListener('mousemove', e => {
-        const rect = c.getBoundingClientRect(), padL = 54, padR = 16, plotW = rect.width - padL - padR;
-        if (isDragging) {
-          const span = dragEndIdx - dragStartIdx, shift = Math.round(-((e.clientX - dragStartX) / plotW) * span);
-          startIdx = Math.max(0, Math.min(alignedData.length - 1 - span, dragStartIdx + shift)); endIdx = startIdx + span;
-          updateStats(); drawAll(); return;
-        }
-        hoverIdx = startIdx + Math.round(Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / plotW)) * (endIdx - startIdx));
-        const item = alignedData[hoverIdx]; if (!item) return;
-        const cor = item.fsi >= 0 ? '#ef4444' : '#10b981';
-        const spStr = item.sp ? `<br>S&P 500: <strong>${item.sp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>` : '';
-        tooltip.style.display = 'block'; tooltip.style.left = Math.min(window.innerWidth - 210, e.clientX + 14) + 'px'; tooltip.style.top = (e.clientY - 10) + 'px';
-        tooltip.innerHTML = `<strong>${item.date}</strong><br>OFR FSI: <strong style="color:${cor}">${item.fsi.toFixed(4)}</strong>${spStr}`;
-        drawAll();
-      });
+      c.addEventListener('mousemove', e => handleMove(c, e.clientX, e.clientY));
+      c.addEventListener('touchstart', e => { if (e.touches.length === 1) handleMove(c, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      c.addEventListener('touchmove', e => { if (e.touches.length === 1) handleMove(c, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
       c.addEventListener('mouseleave', () => { isDragging = false; hoverIdx = -1; tooltip.style.display = 'none'; drawAll(); });
+      c.addEventListener('touchend', () => { isDragging = false; hoverIdx = -1; tooltip.style.display = 'none'; drawAll(); });
     });
 
     window.addEventListener('mouseup', () => isDragging = false);
