@@ -2,7 +2,10 @@ import os
 import pandas as pd
 
 os.makedirs("data", exist_ok=True)
-df = pd.read_csv("https://financialresearch.gov")
+base = "https://financialresearch.gov"
+caminho = "/financial-stress-index/data/fsi.csv"
+df = pd.read_csv(base + caminho)
+
 df['Date'] = pd.to_datetime(df['Date']).dt.strftime('%Y%m%dT')
 df = df.sort_values('Date')
 
